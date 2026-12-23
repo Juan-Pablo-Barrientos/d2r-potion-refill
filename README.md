@@ -16,7 +16,7 @@ can't create or duplicate items.
 
 ## Install
 
-1. Install [D2RLoader](https://d2rloader.net). Tested with 1.3.1-beta.
+1. Install [D2RLoader](https://d2rloader.net). Tested with 1.3.1-beta and 1.4.2-beta (D2R 3.4.95032).
 2. Download `d2rl-potion-refill.dll` from the
    [latest release](../../releases/latest).
 3. Copy it into `<game folder>\d2rloader\plugins\`.

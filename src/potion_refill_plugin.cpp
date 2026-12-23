@@ -21,7 +21,7 @@ static constexpr D2RL::PluginInfo PotionRefillPluginInfo {
 	.abiVersion  = D2RL_PLUGIN_ABI_VERSION,
 	.id          = "potion-refill",
 	.name        = "Potion Refill",
-	.version     = "0.3.0",
+	.version     = "0.3.1",
 	.author      = "Juan",
 	.description = "Refills the belt column you drink from with a matching potion from your inventory.",
 	.flags       = D2RL::PluginFlags::Client,
@@ -49,7 +49,22 @@ log_refills = false
 // different D2RLoader build changes it.
 using SendClientGameplayPacketFn = void(__cdecl*)(const uint8_t* data, uint32_t size) noexcept;
 
-static constexpr uint8_t SendClientGameplayPacketPrologue[] = { 0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x54, 0x56, 0x57, 0x53, 0x48, 0x83, 0xEC, 0x50 };
+static constexpr uint8_t SendClientGameplayPacketPrologue131[] = { 0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x54, 0x56, 0x57, 0x53, 0x48, 0x83, 0xEC, 0x50 };
+static constexpr uint8_t SendClientGameplayPacketThunk142[]    = { 0x45, 0x31, 0xC0, 0xE9 };
+static constexpr uint8_t SendClientGameplayPacketImpl142[]     = { 0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x53, 0x48, 0x81, 0xEC, 0x88, 0x00, 0x00, 0x00 };
+
+static auto IsExpectedSendPacketPrologue(const uint8_t* address) noexcept -> bool {
+	if (std::memcmp(address, SendClientGameplayPacketPrologue131, sizeof(SendClientGameplayPacketPrologue131)) == 0) {
+		return true;
+	}
+	if (std::memcmp(address, SendClientGameplayPacketThunk142, sizeof(SendClientGameplayPacketThunk142)) == 0) {
+		int32_t disp = 0;
+		std::memcpy(&disp, address + 4, sizeof(disp));
+		const uint8_t* target = address + 8 + disp;
+		return std::memcmp(target, SendClientGameplayPacketImpl142, sizeof(SendClientGameplayPacketImpl142)) == 0;
+	}
+	return false;
+}
 
 // D2R client packets, checked against D2Game's handler table in this build.
 // 0x19 grew from classic D2's [id] to name the grid cell it picks from.
@@ -340,7 +355,7 @@ static auto ResolveSendPacket() noexcept -> SendClientGameplayPacketFn {
 		plugin->LogError("D2RCore.dll has no SendClientGameplayPacket export. Potion Refill is disabled.");
 		return nullptr;
 	}
-	if (std::memcmp(address, SendClientGameplayPacketPrologue, sizeof(SendClientGameplayPacketPrologue)) != 0) {
+	if (!IsExpectedSendPacketPrologue(address)) {
 		plugin->LogError("SendClientGameplayPacket changed in this D2RLoader build. Potion Refill is disabled until it is updated.");
 		return nullptr;
 	}
